@@ -271,3 +271,46 @@ def test_daakly_graphql_schema_and_error_handling():
         resp = mutation_cls.handle_errors(err)
         assert len(resp.errors) == 1
         assert resp.errors[0].code == "insufficient_balance"
+
+
+def test_shipping_provider_settings_and_schema():
+    from saleor.graphql.api import schema
+    from saleor.shipping.provider_settings import (
+        DAAKLY_ENABLED_META_KEY,
+        EKART_ENABLED_META_KEY,
+        get_shipping_provider_settings,
+        update_shipping_provider_settings,
+    )
+
+    assert "shippingProviderSettings" in schema.get_query_type().fields
+    assert "shippingProviderSettingsUpdate" in schema.get_mutation_type().fields
+
+    fake_site_settings = MagicMock()
+    fake_site_settings.private_metadata = {}
+
+    def _store(updates):
+        fake_site_settings.private_metadata.update(updates)
+
+    fake_site_settings.store_value_in_private_metadata.side_effect = _store
+
+    # Defaults to enabled when unset
+    assert get_shipping_provider_settings(fake_site_settings) == {
+        "ekart_enabled": True,
+        "daakly_enabled": True,
+    }
+
+    updated = update_shipping_provider_settings(
+        ekart_enabled=False,
+        site_settings=fake_site_settings,
+    )
+    assert updated == {"ekart_enabled": False, "daakly_enabled": True}
+    assert fake_site_settings.private_metadata[EKART_ENABLED_META_KEY] == "false"
+
+    updated2 = update_shipping_provider_settings(
+        ekart_enabled=True,
+        daakly_enabled=False,
+        site_settings=fake_site_settings,
+    )
+    assert updated2 == {"ekart_enabled": True, "daakly_enabled": False}
+    assert fake_site_settings.private_metadata[DAAKLY_ENABLED_META_KEY] == "false"
+

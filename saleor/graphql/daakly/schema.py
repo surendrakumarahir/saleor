@@ -30,6 +30,7 @@ from ...shipping.daakly.payload import (
     sanitize_pincode_str,
     validate_daakly_config_or_raise,
 )
+from ...shipping.provider_settings import get_shipping_provider_settings
 from ...warehouse.models import Stock, Warehouse
 from ..app.dataloaders import get_app_promise
 from ..core import ResolveInfo
@@ -433,6 +434,17 @@ class DaaklyCreateShipment(BaseMutation):
                 }
             )
 
+        site = get_site_promise(info.context).get()
+        if not get_shipping_provider_settings(site.settings)["daakly_enabled"]:
+            raise ValidationError(
+                {
+                    "daakly": ValidationError(
+                        "Daakly shipping is currently disabled in Admin Settings.",
+                        code="provider_disabled",
+                    )
+                }
+            )
+
         config = get_daakly_config()
         validate_daakly_config_or_raise(config)
 
@@ -588,7 +600,6 @@ class DaaklyCreateShipment(BaseMutation):
 
         app = get_app_promise(info.context).get()
         manager = get_plugin_manager_promise(info.context).get()
-        site = get_site_promise(info.context).get()
 
         with traced_atomic_transaction():
             order.delete_value_from_private_metadata("daakly_pending_idempotency_key")
