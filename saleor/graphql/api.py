@@ -35,6 +35,7 @@ from .core.enums import unit_enums
 from .core.federation.schema import build_federated_schema
 from .core.schema import CoreMutations, CoreQueries
 from .csv.schema import CsvMutations, CsvQueries
+from .daakly import DaaklyMutations, DaaklyQueries
 from .discount.schema import DiscountMutations, DiscountQueries
 from .ekart import EkartMutations, EkartQueries
 from .giftcard.schema import GiftCardMutations, GiftCardQueries
@@ -107,6 +108,7 @@ class Query(
     CheckoutQueries,
     CoreQueries,
     CsvQueries,
+    DaaklyQueries,
     DiscountQueries,
     EkartQueries,
     PluginsQueries,
@@ -138,6 +140,7 @@ class Mutation(
     CheckoutMutations,
     CoreMutations,
     CsvMutations,
+    DaaklyMutations,
     DiscountMutations,
     EkartMutations,
     ExternalNotificationMutations,
