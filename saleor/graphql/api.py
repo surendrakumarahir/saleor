@@ -35,6 +35,7 @@ from .core.enums import unit_enums
 from .core.federation.schema import build_federated_schema
 from .core.schema import CoreMutations, CoreQueries
 from .csv.schema import CsvMutations, CsvQueries
+from .daakly import DaaklyMutations, DaaklyQueries
 from .discount.schema import DiscountMutations, DiscountQueries
 from .ekart import EkartMutations, EkartQueries
 from .giftcard.schema import GiftCardMutations, GiftCardQueries
@@ -48,6 +49,10 @@ from .payment.schema import PAYMENT_ADDITIONAL_TYPES, PaymentMutations, PaymentQ
 from .plugins.schema import PluginsMutations, PluginsQueries
 from .product.schema import ProductMutations, ProductQueries
 from .shipping.schema import ShippingMutations, ShippingQueries
+from .shipping_provider_settings import (
+    ShippingProviderSettingsMutations,
+    ShippingProviderSettingsQueries,
+)
 from .shop.schema import ShopMutations, ShopQueries
 from .tax.schema import TaxMutations, TaxQueries
 from .translations.schema import TranslationQueries
@@ -107,6 +112,7 @@ class Query(
     CheckoutQueries,
     CoreQueries,
     CsvQueries,
+    DaaklyQueries,
     DiscountQueries,
     EkartQueries,
     PluginsQueries,
@@ -117,6 +123,7 @@ class Query(
     PaymentQueries,
     ProductQueries,
     ShippingQueries,
+    ShippingProviderSettingsQueries,
     ShopQueries,
     StockQueries,
     TaxQueries,
@@ -138,6 +145,7 @@ class Mutation(
     CheckoutMutations,
     CoreMutations,
     CsvMutations,
+    DaaklyMutations,
     DiscountMutations,
     EkartMutations,
     ExternalNotificationMutations,
@@ -151,6 +159,7 @@ class Mutation(
     PaymentMutations,
     ProductMutations,
     ShippingMutations,
+    ShippingProviderSettingsMutations,
     ShopMutations,
     StockMutations,
     TaxMutations,

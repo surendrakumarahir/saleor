@@ -17,6 +17,7 @@ from .product.amazon_views import (
     amazon_health_view,
     amazon_image_proxy_view,
 )
+from .shipping.daakly.webhook_views import daakly_webhook_view
 from .thumbnail.views import handle_original_image, handle_thumbnail
 
 urlpatterns = [
@@ -39,6 +40,11 @@ urlpatterns = [
         r"^api/amazon-health/?$",
         amazon_health_view,
         name="amazon-health",
+    ),
+    re_path(
+        r"^api/daakly/webhook/?$",
+        daakly_webhook_view,
+        name="daakly-webhook",
     ),
     re_path(
         r"^plugins/channel/(?P<channel_slug>[.0-9A-Za-z_\-]+)/"

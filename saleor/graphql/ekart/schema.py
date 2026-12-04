@@ -28,6 +28,7 @@ from ...shipping.ekart.payload import (
     sanitize_pincode,
     validate_ekart_config_or_raise,
 )
+from ...shipping.provider_settings import get_shipping_provider_settings
 from ...warehouse.models import Stock, Warehouse
 from ..app.dataloaders import get_app_promise
 from ..core import ResolveInfo
@@ -506,6 +507,17 @@ class EkartCreateShipment(BaseMutation):
                 }
             )
 
+        site = get_site_promise(info.context).get()
+        if not get_shipping_provider_settings(site.settings)["ekart_enabled"]:
+            raise ValidationError(
+                {
+                    "ekart": ValidationError(
+                        "Ekart shipping is currently disabled in Admin Settings.",
+                        code="provider_disabled",
+                    )
+                }
+            )
+
         config = get_ekart_config()
         validate_ekart_config_or_raise(config)
 
@@ -643,7 +655,6 @@ class EkartCreateShipment(BaseMutation):
 
         app = get_app_promise(info.context).get()
         manager = get_plugin_manager_promise(info.context).get()
-        site = get_site_promise(info.context).get()
 
         with traced_atomic_transaction():
             if target_fulfillment is None:
