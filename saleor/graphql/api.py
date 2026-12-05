@@ -1,4 +1,4 @@
-from functools import partial
+from functools import partial, wraps
 
 import graphql
 from django.urls import reverse
@@ -6,6 +6,8 @@ from django.utils.functional import SimpleLazyObject
 from graphql import (
     GraphQLCachedBackend,
     GraphQLCoreBackend,
+    GraphQLInterfaceType,
+    GraphQLObjectType,
     GraphQLScalarType,
     GraphQLSchema,
     execute,
@@ -14,6 +16,12 @@ from graphql import (
 )
 from graphql.backend.base import GraphQLDocument
 from graphql.execution import ExecutionResult
+from saleor.graphql.banner_queries import BannerQueries
+from saleor.graphql.banner_mutations import BannerMutations
+from saleor.graphql.blog_queries import BlogQueries
+from saleor.graphql.blog_mutations import BlogMutations
+from saleor.graphql.product_review_queries import ProductReviewQueries
+from saleor.graphql.product_review_mutations import ProductReviewMutations
 
 from ..core.utils.cache import CacheDict
 from ..graphql.notifications.schema import ExternalNotificationMutations
@@ -27,17 +35,24 @@ from .core.enums import unit_enums
 from .core.federation.schema import build_federated_schema
 from .core.schema import CoreMutations, CoreQueries
 from .csv.schema import CsvMutations, CsvQueries
+from .daakly import DaaklyMutations, DaaklyQueries
 from .discount.schema import DiscountMutations, DiscountQueries
+from .ekart import EkartMutations, EkartQueries
 from .giftcard.schema import GiftCardMutations, GiftCardQueries
 from .invoice.schema import InvoiceMutations
 from .menu.schema import MenuMutations, MenuQueries
 from .meta.schema import MetaMutations
+from .metrics import record_field_usage
 from .order.schema import OrderMutations, OrderQueries
 from .page.schema import PageMutations, PageQueries
 from .payment.schema import PAYMENT_ADDITIONAL_TYPES, PaymentMutations, PaymentQueries
 from .plugins.schema import PluginsMutations, PluginsQueries
 from .product.schema import ProductMutations, ProductQueries
 from .shipping.schema import ShippingMutations, ShippingQueries
+from .shipping_provider_settings import (
+    ShippingProviderSettingsMutations,
+    ShippingProviderSettingsQueries,
+)
 from .shop.schema import ShopMutations, ShopQueries
 from .tax.schema import TaxMutations, TaxQueries
 from .translations.schema import TranslationQueries
@@ -53,7 +68,43 @@ from .webhook.subscription_types import WEBHOOK_TYPES_MAP, Subscription
 API_PATH = SimpleLazyObject(lambda: reverse("api"))
 
 
+def monitor_fields_usage(schema: graphql.GraphQLSchema) -> None:
+    """Wrap resolvers of tracked fields to record usage metrics on each call.
+
+    A field is tracked when at least one of the following is true:
+    - `deprecation_reason` is set.
+    - `monitor_usage=True` is passed to a `BaseField` declaration.
+    """
+    for gql_type in schema.get_type_map().values():
+        if not isinstance(
+            gql_type, GraphQLObjectType | GraphQLInterfaceType
+        ) or gql_type.name.startswith("__"):
+            continue
+        for gql_field_name, gql_field in gql_type.fields.items():
+            if gql_field.resolver is None:
+                continue
+            is_deprecated = bool(gql_field.deprecation_reason)
+            should_monitor = getattr(gql_field.resolver, "monitor_usage", False)
+            if not is_deprecated and not should_monitor:
+                continue
+
+            def wrapper(original, type_name, field_name, deprecated):
+                @wraps(original)
+                def _wrapper(*args, **kwargs):
+                    record_field_usage(type_name, field_name, deprecated)
+                    return original(*args, **kwargs)
+
+                return _wrapper
+
+            gql_field.resolver = wrapper(
+                gql_field.resolver, gql_type.name, gql_field_name, is_deprecated
+            )
+
+
 class Query(
+    BannerQueries,
+    BlogQueries,
+    ProductReviewQueries,
     AccountQueries,
     AppQueries,
     AttributeQueries,
@@ -61,7 +112,9 @@ class Query(
     CheckoutQueries,
     CoreQueries,
     CsvQueries,
+    DaaklyQueries,
     DiscountQueries,
+    EkartQueries,
     PluginsQueries,
     GiftCardQueries,
     MenuQueries,
@@ -70,6 +123,7 @@ class Query(
     PaymentQueries,
     ProductQueries,
     ShippingQueries,
+    ShippingProviderSettingsQueries,
     ShopQueries,
     StockQueries,
     TaxQueries,
@@ -81,6 +135,9 @@ class Query(
 
 
 class Mutation(
+    BannerMutations,
+    BlogMutations,
+    ProductReviewMutations,
     AccountMutations,
     AppMutations,
     AttributeMutations,
@@ -88,7 +145,9 @@ class Mutation(
     CheckoutMutations,
     CoreMutations,
     CsvMutations,
+    DaaklyMutations,
     DiscountMutations,
+    EkartMutations,
     ExternalNotificationMutations,
     PluginsMutations,
     GiftCardMutations,
@@ -100,6 +159,7 @@ class Mutation(
     PaymentMutations,
     ProductMutations,
     ShippingMutations,
+    ShippingProviderSettingsMutations,
     ShopMutations,
     StockMutations,
     TaxMutations,
@@ -188,6 +248,7 @@ schema = build_federated_schema(
     directives=graphql.specified_directives
     + [GraphQLDocDirective, GraphQLWebhookEventsInfoDirective],
 )
+monitor_fields_usage(schema)
 
 
 def _fail(errors, **_kwargs) -> ExecutionResult:
