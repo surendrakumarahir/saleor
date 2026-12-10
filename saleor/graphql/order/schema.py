@@ -54,7 +54,7 @@ from .mutations.fulfillment_cancel import FulfillmentCancel
 from .mutations.fulfillment_refund_products import FulfillmentRefundProducts
 from .mutations.fulfillment_return_products import FulfillmentReturnProducts
 from .mutations.fulfillment_update_tracking import FulfillmentUpdateTracking
-from .mutations.order_cancel import OrderCancel
+from .mutations.order_cancel import CustomerOrderCancel, OrderCancel
 from .mutations.order_capture import OrderCapture
 from .mutations.order_confirm import OrderConfirm
 from .mutations.order_discount_add import OrderDiscountAdd
@@ -285,6 +285,7 @@ class OrderMutations(graphene.ObjectType):
         deprecation_reason="Use `orderNoteAdd` instead."
     )
     order_cancel = OrderCancel.Field()
+    customer_order_cancel = CustomerOrderCancel.Field()
     order_capture = OrderCapture.Field()
     order_confirm = OrderConfirm.Field()
 

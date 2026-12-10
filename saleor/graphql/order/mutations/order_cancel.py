@@ -1,11 +1,15 @@
 import graphene
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
+from ....core.exceptions import PermissionDenied
 from ....core.tracing import traced_atomic_transaction
 from ....giftcard.utils import deactivate_order_gift_cards
 from ....order import models
 from ....order.actions import cancel_order
 from ....order.error_codes import OrderErrorCode
+from ....order.events import order_note_added_event
+from ....permission.auth_filters import AuthorizationFilters
 from ....permission.enums import OrderPermissions
 from ...app.dataloaders import get_app_promise
 from ...core import ResolveInfo
@@ -62,3 +66,62 @@ class OrderCancel(BaseMutation):
             )
             deactivate_order_gift_cards(order.id, user, app)
         return OrderCancel(order=SyncWebhookControlContext(order))
+
+
+class CustomerOrderCancel(BaseMutation):
+    order = graphene.Field(Order, description="Canceled order.")
+
+    class Arguments:
+        id = graphene.ID(required=True, description="ID of the order to cancel.")
+        reason = graphene.String(
+            required=False,
+            description="Optional cancellation reason provided by the customer.",
+        )
+
+    class Meta:
+        description = "Cancel an order placed by the authenticated customer before dispatch."
+        doc_category = DOC_CATEGORY_ORDERS
+        permissions = (AuthorizationFilters.AUTHENTICATED_USER,)
+        error_type_class = OrderError
+        error_type_field = "order_errors"
+
+    @classmethod
+    def perform_mutation(  # type: ignore[override]
+        cls, _root, info: ResolveInfo, /, *, id: str, reason: str | None = None
+    ):
+        order = cls.get_node_or_error(info, id, only_type=Order)
+        user = info.context.user
+        if not user or not user.is_authenticated or order.user_id != user.id:
+            raise PermissionDenied()
+
+        order = clean_order_cancel(order)
+        clean_reason = (reason or "").strip()[:300]
+        app = get_app_promise(info.context).get()
+        manager = get_plugin_manager_promise(info.context).get()
+
+        with traced_atomic_transaction():
+            metadata_updates = {
+                "customer_canceled_at": timezone.now().isoformat(),
+            }
+            if clean_reason:
+                metadata_updates["customer_cancel_reason"] = clean_reason
+            order.store_value_in_metadata(metadata_updates)
+            order.save(update_fields=["metadata", "updated_at"])
+
+            if clean_reason:
+                order_note_added_event(
+                    order=order,
+                    user=user,
+                    app=app,
+                    message=f"Customer cancellation reason: {clean_reason}",
+                )
+
+            cancel_order(
+                order=order,
+                user=user,
+                app=app,
+                manager=manager,
+            )
+            deactivate_order_gift_cards(order.id, user, app)
+
+        return CustomerOrderCancel(order=SyncWebhookControlContext(order))
