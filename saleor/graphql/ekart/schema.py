@@ -113,7 +113,16 @@ def _save_ekart_metadata(
             "ekart_status": "CREATED",
         }
     )
-    fulfillment.save(update_fields=["private_metadata"])
+    fulfillment.store_value_in_metadata(
+        {
+            "carrier_code": "ekart",
+            "carrier_name": "Ekart Logistics",
+            "service_name": "Express" if str(service).upper() == "EXPRESS" else "Surface",
+            "tracking_url": tracking_url,
+            "tracking_stage": "BOOKED",
+        }
+    )
+    fulfillment.save(update_fields=["private_metadata", "metadata"])
 
 
 class EkartQueries(graphene.ObjectType):
@@ -830,8 +839,12 @@ class EkartCancelShipment(BaseMutation):
         manager = get_plugin_manager_promise(info.context).get()
 
         with traced_atomic_transaction():
+            from ...shipping.tracking import invalidate_ekart_tracking_cache
+
+            invalidate_ekart_tracking_cache(tracking_id)
             fulfillment.store_value_in_private_metadata({"ekart_status": "CANCELLED"})
-            fulfillment.save(update_fields=["private_metadata"])
+            fulfillment.store_value_in_metadata({"tracking_stage": "CANCELLED"})
+            fulfillment.save(update_fields=["private_metadata", "metadata"])
 
             order_events.external_notification_event(
                 order=order,

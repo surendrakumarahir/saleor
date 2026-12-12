@@ -12,6 +12,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from ...order import events as order_events
 from ...order.models import Fulfillment
+from ..tracking import invalidate_daakly_tracking_cache, normalize_daakly_stage
 from .client import DaaklyClient
 from .config import get_daakly_config
 from .exceptions import DaaklyError
@@ -116,7 +117,14 @@ def daakly_webhook_view(request):
         updates["daakly_refunded_at"] = str(latest_shipment["refunded_at"])
 
     fulfillment.store_value_in_private_metadata(updates)
-    fulfillment.save(update_fields=["private_metadata"])
+    normalized_stage = normalize_daakly_stage(
+        new_status,
+        delivered_at=latest_shipment.get("delivered_at"),
+        fulfillment_status=fulfillment.status,
+    )
+    fulfillment.store_value_in_metadata({"tracking_stage": normalized_stage})
+    fulfillment.save(update_fields=["private_metadata", "metadata"])
+    invalidate_daakly_tracking_cache(shipment_id)
 
     order_events.external_notification_event(
         order=fulfillment.order,

@@ -55,6 +55,7 @@ from .shipping_provider_settings import (
 )
 from .shop.schema import ShopMutations, ShopQueries
 from .tax.schema import TaxMutations, TaxQueries
+from .tracking import TrackingQueries
 from .translations.schema import TranslationQueries
 from .warehouse.schema import (
     StockMutations,
@@ -127,6 +128,7 @@ class Query(
     ShopQueries,
     StockQueries,
     TaxQueries,
+    TrackingQueries,
     TranslationQueries,
     WarehouseQueries,
     WebhookQueries,
