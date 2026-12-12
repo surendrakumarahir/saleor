@@ -122,6 +122,27 @@ type Query {
   ): TranslatableItem
 
   """
+  Fetch unified live tracking details for an order across Ekart, Daakly (India Post), and manual fulfillments. Accessible to the order owner or via verified Order # + Email/Phone.
+  """
+  customerOrderTracking(
+    """Order number (e.g. '1042' or 'ORD-1042')."""
+    orderNumber: String
+
+    """
+    Email address or 10-digit phone number associated with the order (required when unauthenticated).
+    """
+    contact: String
+
+    """Order UUID token for direct email/confirmation link tracking."""
+    orderToken: UUID
+
+    """
+    Bypass short carrier cache (rate-limited to once every 30s per shipment).
+    """
+    forceRefresh: Boolean = false
+  ): CustomerOrderTrackingPayload
+
+  """
   Look up a tax configuration.
   
   Requires one of the following permissions: AUTHENTICATED_STAFF_USER, AUTHENTICATED_APP.
@@ -265,6 +286,11 @@ type Query {
   Refunds related settings. Returns `RefundSettings` configuration, global for the entire shop.
   """
   refundSettings: RefundSettings! @doc(category: "Shop")
+
+  """
+  Get enable/disable status and configuration state for Ekart and Daakly.
+  """
+  shippingProviderSettings: ShippingProviderSettingsType
 
   """
   Look up a shipping zone by ID.
@@ -1121,6 +1147,21 @@ type Query {
     last: Int
   ): PluginCountableConnection
 
+  """Get Ekart configuration status and default parcel dimensions."""
+  ekartDefaults: EkartDefaultsType
+
+  """Fetch registered pickup/RTO addresses from Ekart Elite."""
+  ekartPickupAddresses: [EkartAddressType!]
+
+  """Check Ekart COD and Prepaid serviceability for an Indian pincode."""
+  ekartCheckServiceability(pincode: String!): EkartServiceabilityType
+
+  """Fetch live Ekart tracking details for a tracking ID / WBN."""
+  ekartTracking(trackingId: String!): EkartTrackingType
+
+  """Estimate Ekart SURFACE & EXPRESS shipping charges before booking."""
+  ekartEstimateRates(orderId: ID!, weightGrams: Int!, lengthCm: Int!, widthCm: Int!, heightCm: Int!, paymentMode: EkartPaymentModeEnum!, codAmount: Float, pickupAlias: String): EkartRateEstimatePayload
+
   """
   Look up a sale by ID.
   
@@ -1255,6 +1296,28 @@ type Query {
     """
     last: Int
   ): PromotionCountableConnection @doc(category: "Discounts")
+
+  """
+  Get Daakly configuration status, sandbox mode flag, and default dimensions.
+  """
+  daaklyDefaults: DaaklyDefaultsType
+
+  """List saved pickup addresses in Daakly."""
+  daaklyPickupAddresses: [DaaklyAddressType!]
+
+  """List bookable India Post offices for an origin pincode."""
+  daaklyPostOffices(pincode: String!): [DaaklyPostOfficeType!]
+
+  """Fetch prepaid Daakly wallet balance (live keys only)."""
+  daaklyWallet: DaaklyWalletType
+
+  """
+  Get Daakly India Post quotes (speed_post and business_parcel) before booking.
+  """
+  daaklyQuotes(orderId: ID!, weightGrams: Int!, lengthCm: Float!, breadthCm: Float!, heightCm: Float!, originPincode: String, service: DaaklyServiceEnum): DaaklyQuotesPayload
+
+  """Fetch current Daakly shipment details and India Post scan events."""
+  daaklyTracking(shipmentId: String!): DaaklyTrackingType
 
   """
   Look up a export file by ID.
@@ -1664,6 +1727,286 @@ type Query {
     """External ID of the user."""
     externalReference: String
   ): User @doc(category: "Users")
+
+  """Retrieve a single product review."""
+  productReview(
+    """Product Review ID."""
+    id: ID!
+  ): ProductReviewType
+
+  """Retrieve a list of product reviews."""
+  productReviews(
+    filter: ProductReviewFilterInput
+    sortBy: ProductReviewSortingInput
+
+    """Filter by product slug."""
+    productSlug: String
+
+    """Filter by product ID."""
+    productId: ID
+
+    """Client token for guest identification."""
+    clientToken: String
+
+    """User ID for reviewer identification."""
+    userId: ID
+
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): ProductReviewConnection
+
+  """Retrieve a single blog post by ID or slug."""
+  blogPost(
+    """Blog post ID."""
+    id: ID
+
+    """Blog post slug."""
+    slug: String
+  ): BlogPostType
+
+  """Retrieve a list of blog posts."""
+  blogPosts(
+    filter: BlogPostFilterInput
+    sortBy: BlogPostSortingInput
+
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): BlogPostConnection
+
+  """Retrieve a single category by ID or slug."""
+  blogCategory(
+    """Category ID."""
+    id: ID
+
+    """Category slug."""
+    slug: String
+  ): BlogCategoryType
+
+  """Retrieve a list of blog categories."""
+  blogCategories(
+    filter: BlogCategoryFilterInput
+
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): BlogCategoryConnection
+
+  """Retrieve a single tag by ID or slug."""
+  blogTag(
+    """Tag ID."""
+    id: ID
+
+    """Tag slug."""
+    slug: String
+  ): BlogTagType
+
+  """Retrieve a list of blog tags."""
+  blogTags(
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): BlogTagConnection
+
+  """Retrieve a single author by ID or slug."""
+  blogAuthor(
+    """Author ID."""
+    id: ID
+
+    """Author slug."""
+    slug: String
+  ): BlogAuthorType
+
+  """Retrieve a list of blog authors."""
+  blogAuthors(
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): BlogAuthorConnection
+
+  """Retrieve revisions for a blog post (staff only)."""
+  blogPostRevisions(
+    """Post ID."""
+    postId: ID
+
+    """Post slug."""
+    postSlug: String
+  ): [BlogPostRevisionType]
+
+  """Retrieve related published posts."""
+  blogRelatedPosts(
+    """Current post slug to exclude."""
+    slug: String!
+
+    """Category slug to filter by."""
+    categorySlug: String
+
+    """Maximum number of posts to return."""
+    limit: Int = 3
+  ): [BlogPostType]
+
+  """Retrieve a single blog comment."""
+  blogComment(
+    """Comment ID."""
+    id: ID!
+  ): BlogCommentType
+
+  """Retrieve a list of blog comments."""
+  blogComments(
+    filter: BlogCommentFilterInput
+    sortBy: BlogCommentSortingInput
+
+    """Filter by blog post slug."""
+    postSlug: String
+
+    """Client token for guest identification."""
+    clientToken: String
+
+    """User ID for commenter identification."""
+    userId: ID
+
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): BlogCommentConnection
+
+  """Retrieve total blog views or views for a specific article."""
+  blogViews(
+    """Filter views by article slug."""
+    slug: String
+  ): BlogViewsSummary
+
+  """
+  Get a single banner by ID.
+  
+  Requires one of the following permissions: MANAGE_BANNERS.
+  """
+  banner(id: ID!): BannerType
+
+  """Get list of banners."""
+  banners(
+    filter: BannerFilterInput
+
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): BannerConnection
+
+  """
+  Get a single image collection by ID.
+  
+  Requires one of the following permissions: MANAGE_BANNERS.
+  """
+  imageCollection(id: ID!): ImageCollectionType
+
+  """Get list of image collections."""
+  imageCollections(
+    filter: ImageCollectionFilterInput
+
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): ImageCollectionConnection
+
+  """Get active banners for a collection, respecting scheduling."""
+  activeBannersByCollection(collectionId: ID!, atTime: String): [BannerType]
   _entities(representations: [_Any!]!): [_Entity]
   _service: _Service
 }
@@ -2972,6 +3315,9 @@ enum PermissionEnum @doc(category: "Users") {
   IMPERSONATE_USER
   MANAGE_APPS
   MANAGE_OBSERVABILITY
+  MANAGE_BANNERS
+  MANAGE_BLOG
+  PUBLISH_BLOG
   MANAGE_CHECKOUTS
   HANDLE_CHECKOUTS
   HANDLE_TAXES
@@ -14762,6 +15108,99 @@ enum TranslatableKinds {
   VOUCHER
 }
 
+type CustomerOrderTrackingPayload {
+  tracking: CustomerOrderTrackingType
+  errors: [TrackingLookupError!]!
+}
+
+type CustomerOrderTrackingType {
+  orderId: ID!
+  orderNumber: String!
+  orderToken: UUID!
+  createdAt: DateTime!
+  orderStatus: String!
+  orderStatusDisplay: String!
+  isPaid: Boolean!
+  paymentStatus: String!
+  totalAmount: String!
+  currency: String!
+  shippingCity: String
+  shippingState: String
+  shippingPostalCode: String
+  shippingCountry: String
+  recipientName: String
+  streetAddress: String
+  isOwnerAuthenticated: Boolean!
+  canCancel: Boolean!
+  unfulfilledItems: [TrackingShipmentItemType!]!
+  shipments: [ShipmentTrackingType!]!
+}
+
+type TrackingShipmentItemType {
+  orderLineId: ID!
+  productName: String!
+  variantName: String
+  productSlug: String
+  quantity: Int!
+  thumbnailUrl: String
+}
+
+type ShipmentTrackingType {
+  fulfillmentId: ID!
+  fulfillmentOrder: Int!
+  fulfillmentStatus: String!
+  createdAt: DateTime!
+  carrierCode: String!
+  carrierName: String!
+  serviceName: String
+  trackingNumber: String
+  trackingUrl: String
+  stage: TrackingStageEnum!
+  stageLabel: String!
+  rawStatus: String
+  delivered: Boolean!
+  expectedDeliveryDate: String
+  deliveredAt: String
+  paymentMode: String
+  codAmount: String
+  lastUpdatedAt: String
+  isLive: Boolean!
+  syncError: String
+  events: [TrackingEventType!]!
+  items: [TrackingShipmentItemType!]!
+}
+
+enum TrackingStageEnum {
+  PROCESSING
+  BOOKED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  DELIVERY_ATTEMPTED
+  RETURN_TO_ORIGIN
+  CANCELLED
+}
+
+type TrackingEventType {
+  timestamp: String
+  status: String
+  description: String
+  location: String
+  remarks: String
+  nonDeliveryReason: String
+}
+
+type TrackingLookupError {
+  """Name of the input field that caused the error."""
+  field: String
+
+  """Human-readable error message."""
+  message: String!
+
+  """Machine-readable error code."""
+  code: String!
+}
+
 type TaxConfigurationCountableConnection @doc(category: "Taxes") {
   """Pagination data for this connection."""
   pageInfo: PageInfo!
@@ -15211,6 +15650,14 @@ Added in Saleor 3.22.
 type RefundSettings @doc(category: "Orders") {
   """Model type used for refund reasons."""
   reasonReferenceType: PageType
+}
+
+type ShippingProviderSettingsType {
+  ekartEnabled: Boolean!
+  daaklyEnabled: Boolean!
+  ekartConfigured: Boolean!
+  daaklyConfigured: Boolean!
+  daaklyTestMode: Boolean!
 }
 
 input ShippingZoneFilterInput @doc(category: "Shipping") {
@@ -16253,6 +16700,90 @@ enum PluginSortField {
   IS_ACTIVE
 }
 
+type EkartDefaultsType {
+  configured: Boolean!
+  sellerName: String!
+  sellerAddress: String!
+  defaultWeightGrams: Int!
+  defaultLengthCm: Int!
+  defaultWidthCm: Int!
+  defaultHeightCm: Int!
+  pickupAlias: String
+}
+
+type EkartAddressType {
+  alias: String!
+  phone: String!
+  addressLine1: String!
+  addressLine2: String
+  pincode: String!
+  city: String
+  state: String
+  country: String
+}
+
+type EkartServiceabilityType {
+  status: Boolean!
+  pincode: String!
+  remark: String
+  cod: Boolean
+  maxCodAmount: Int
+  forwardPickup: Boolean
+  forwardDrop: Boolean
+  reversePickup: Boolean
+  reverseDrop: Boolean
+  city: String
+  state: String
+  error: String
+}
+
+type EkartTrackingType {
+  trackingId: String!
+  trackingUrl: String!
+  delivered: Boolean
+  status: String
+  expectedDeliveryDate: String
+  history: [EkartTrackingEventType!]!
+}
+
+type EkartTrackingEventType {
+  status: String
+  description: String
+  city: String
+  hubName: String
+  eventDate: String
+}
+
+type EkartRateEstimatePayload {
+  pickupPincode: String!
+  dropPincode: String!
+  quotes: [EkartRateQuoteType!]!
+  error: String
+}
+
+type EkartRateQuoteType {
+  service: String!
+  available: Boolean!
+  courierGroup: String
+  tatMin: Int
+  tatMax: Int
+  forwardFreight: String
+  fuelSurcharge: String
+  codCharges: String
+  taxes: String
+  totalEstimate: String
+  rtoEstimate: String
+  zone: String
+  volumetricWeightGrams: Int
+  billingWeightGrams: Int
+  error: String
+}
+
+enum EkartPaymentModeEnum {
+  COD
+  PREPAID
+}
+
 type SaleCountableConnection @doc(category: "Discounts") {
   """Pagination data for this connection."""
   pageInfo: PageInfo!
@@ -16824,6 +17355,105 @@ enum PromotionSortField @doc(category: "Discounts") {
   CREATED_AT
 }
 
+type DaaklyDefaultsType {
+  configured: Boolean!
+  testMode: Boolean!
+  senderName: String!
+  senderPincode: String!
+  senderPhoneConfigured: Boolean!
+  defaultWeightGrams: Int!
+  defaultLengthCm: Int!
+  defaultBreadthCm: Int!
+  defaultHeightCm: Int!
+}
+
+type DaaklyAddressType {
+  id: String!
+  label: String!
+  name: String!
+  line1: String!
+  line2: String
+  city: String
+  state: String
+  pincode: String!
+  phone: String
+  isDefault: Boolean
+  defaultOfficeId: String
+  defaultOfficeName: String
+}
+
+type DaaklyPostOfficeType {
+  id: String!
+  name: String!
+  pincode: String!
+  status: String
+  officeType: String
+  district: String
+  state: String
+}
+
+type DaaklyWalletType {
+  available: Boolean!
+  balancePaise: Int
+  spendablePaise: Int
+  owedPaise: Int
+  note: String
+}
+
+type DaaklyQuotesPayload {
+  originPincode: String!
+  destinationPincode: String!
+  serviceable: Boolean!
+  zone: String
+  zoneExplanation: String
+  unserviceableReason: String
+  unserviceableExplanation: String
+  carrierMessage: String
+  quotes: [DaaklyQuoteType!]!
+  error: String
+}
+
+type DaaklyQuoteType {
+  quoteId: String
+  service: String!
+  zone: String
+  zoneExplanation: String
+  weightG: Int
+  volumetricWeightG: Int
+  billableWeightG: Int
+  carrierCostPaise: Int
+  marginPaise: Int
+  marginTaxPaise: Int
+  totalPaise: Int!
+  pricingSource: String
+  isEstimate: Boolean
+  expiresAt: String
+}
+
+enum DaaklyServiceEnum {
+  SPEED_POST
+  BUSINESS_PARCEL
+}
+
+type DaaklyTrackingType {
+  shipmentId: String!
+  consignment: String
+  status: String
+  expectedBy: String
+  deliveredAt: String
+  trackingUrl: String!
+  events: [DaaklyTrackingEventType!]!
+}
+
+type DaaklyTrackingEventType {
+  at: String
+  status: String
+  location: String
+  note: String
+  remarks: String
+  nonDeliveryReason: String
+}
+
 """Represents a job data of exported file."""
 type ExportFile implements Node & Job {
   """The ID of the export file."""
@@ -17368,6 +17998,549 @@ enum StaffMemberStatus @doc(category: "Users") {
   DEACTIVATED
 }
 
+"""GraphQL type for ProductReview."""
+type ProductReviewType {
+  id: ID!
+  productId: ID!
+  productName: String!
+  productSlug: String!
+  productThumbnail: String
+  userName: String!
+  userEmail: String
+  rating: Int!
+  title: String
+  content: String!
+  status: ProductReviewStatusEnum!
+  isVerifiedBuyer: Boolean!
+  images: [String]
+  helpfulCount: Int!
+  adminReply: String
+  adminRepliedAt: String
+  clientToken: String
+  userId: ID
+  createdAt: String!
+  updatedAt: String
+}
+
+"""Enum representing moderation status of a product review."""
+enum ProductReviewStatusEnum {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+type ProductReviewConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+  edges: [ProductReviewEdge!]!
+
+  """A total count of items in the collection."""
+  totalCount: Int
+}
+
+type ProductReviewEdge {
+  """The item at the end of the edge."""
+  node: ProductReviewType!
+
+  """A cursor for use in pagination."""
+  cursor: String!
+}
+
+"""Filter input for product reviews."""
+input ProductReviewFilterInput @doc(category: "Products") {
+  search: String
+  status: String
+  rating: Float
+  isVerifiedBuyer: Boolean
+  productSlug: String
+  productId: String
+}
+
+input ProductReviewSortingInput @doc(category: "Products") {
+  """Specifies the direction in which to sort product reviews."""
+  direction: OrderDirection!
+
+  """Sort product reviews by the selected field."""
+  field: ProductReviewSortField!
+}
+
+enum ProductReviewSortField @doc(category: "Products") {
+  """Sort product reviews by created at."""
+  CREATED_AT
+
+  """Sort product reviews by rating."""
+  RATING
+
+  """Sort product reviews by status."""
+  STATUS
+
+  """Sort product reviews by helpful count."""
+  HELPFUL_COUNT
+}
+
+"""Comprehensive GraphQL type for BlogPost."""
+type BlogPostType {
+  id: ID!
+  title: String!
+  slug: String!
+  excerpt: String
+  content: String
+  contentHtml: String
+  status: BlogPostStatusEnum!
+  author: BlogAuthorType
+  primaryCategory: BlogCategoryType
+  categories: [BlogCategoryType]
+  tags: [BlogTagType]
+  featuredImage: String
+  featuredImageAlt: String
+  featuredImageCaption: String
+  seoTitle: String
+  seoDescription: String
+  canonicalUrl: String
+  robotsIndex: Boolean
+  robotsFollow: Boolean
+  ogTitle: String
+  ogDescription: String
+  ogImage: String
+  isFeatured: Boolean
+  readingTimeMinutes: Int
+  allowComments: Boolean
+  publishedAt: String
+  scheduledAt: String
+  createdAt: String
+  updatedAt: String
+  createdById: ID
+  createdByName: String
+  updatedById: ID
+  updatedByName: String
+  revisionNumber: Int
+  recommendedBooks: JSON
+  tableOfContents: JSON
+  productCollections: JSON
+  faqs: [BlogPostFAQType]
+  comments: [BlogCommentType]
+  commentCount: Int
+
+  """Total view count for this blog post."""
+  viewsCount: Int
+}
+
+"""Enum representing publication status of a blog post."""
+enum BlogPostStatusEnum {
+  DRAFT
+  IN_REVIEW
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+"""GraphQL type for BlogAuthor."""
+type BlogAuthorType {
+  id: ID!
+  displayName: String!
+  slug: String!
+  bio: String
+  avatar: String
+  designation: String
+  socialLinks: JSON
+  createdAt: String
+  updatedAt: String
+}
+
+"""GraphQL type for BlogCategory with hierarchical nesting."""
+type BlogCategoryType {
+  id: ID!
+  name: String!
+  slug: String!
+  description: String
+  parentId: ID
+  parent: BlogCategoryType
+  children: [BlogCategoryType]
+  seoTitle: String
+  seoDescription: String
+  badgeColor: String
+  isActive: Boolean!
+  postCount: Int
+  createdAt: String
+  updatedAt: String
+}
+
+"""GraphQL type for BlogTag."""
+type BlogTagType {
+  id: ID!
+  name: String!
+  slug: String!
+  description: String
+  postCount: Int
+  createdAt: String
+  updatedAt: String
+}
+
+"""GraphQL type for BlogPostFAQ."""
+type BlogPostFAQType {
+  id: ID!
+  question: String!
+  answer: String!
+  sortOrder: Int
+  createdAt: String
+  updatedAt: String
+}
+
+"""GraphQL type for BlogComment."""
+type BlogCommentType {
+  id: ID!
+  postId: ID!
+  postSlug: String!
+  postTitle: String!
+  authorName: String!
+  authorEmail: String
+  content: String!
+  status: BlogCommentStatusEnum!
+  isPinned: Boolean!
+  parentId: ID
+  userId: ID
+  clientToken: String
+  replies: [BlogCommentType]
+  createdAt: String!
+  updatedAt: String
+}
+
+"""Enum representing moderation status of a blog comment."""
+enum BlogCommentStatusEnum {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+type BlogPostConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+  edges: [BlogPostEdge!]!
+
+  """A total count of items in the collection."""
+  totalCount: Int
+}
+
+type BlogPostEdge {
+  """The item at the end of the edge."""
+  node: BlogPostType!
+
+  """A cursor for use in pagination."""
+  cursor: String!
+}
+
+"""Filter input for blog posts."""
+input BlogPostFilterInput @doc(category: "Pages") {
+  search: String
+  status: String
+  categorySlug: String
+  tagSlug: String
+  authorSlug: String
+  isFeatured: Boolean
+}
+
+input BlogPostSortingInput @doc(category: "Pages") {
+  """Specifies the direction in which to sort blog posts."""
+  direction: OrderDirection!
+
+  """Sort blog posts by the selected field."""
+  field: BlogPostSortField!
+}
+
+enum BlogPostSortField @doc(category: "Pages") {
+  """Sort blog posts by title."""
+  TITLE
+
+  """Sort blog posts by published at."""
+  PUBLISHED_AT
+
+  """Sort blog posts by created at."""
+  CREATED_AT
+
+  """Sort blog posts by updated at."""
+  UPDATED_AT
+
+  """Sort blog posts by reading time."""
+  READING_TIME
+}
+
+type BlogCategoryConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+  edges: [BlogCategoryEdge!]!
+
+  """A total count of items in the collection."""
+  totalCount: Int
+}
+
+type BlogCategoryEdge {
+  """The item at the end of the edge."""
+  node: BlogCategoryType!
+
+  """A cursor for use in pagination."""
+  cursor: String!
+}
+
+"""Filter input for blog categories."""
+input BlogCategoryFilterInput @doc(category: "Pages") {
+  search: String
+  isActive: Boolean
+}
+
+type BlogTagConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+  edges: [BlogTagEdge!]!
+
+  """A total count of items in the collection."""
+  totalCount: Int
+}
+
+type BlogTagEdge {
+  """The item at the end of the edge."""
+  node: BlogTagType!
+
+  """A cursor for use in pagination."""
+  cursor: String!
+}
+
+type BlogAuthorConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+  edges: [BlogAuthorEdge!]!
+
+  """A total count of items in the collection."""
+  totalCount: Int
+}
+
+type BlogAuthorEdge {
+  """The item at the end of the edge."""
+  node: BlogAuthorType!
+
+  """A cursor for use in pagination."""
+  cursor: String!
+}
+
+"""Snapshot revision of a blog post."""
+type BlogPostRevisionType {
+  id: ID!
+  revisionNumber: Int!
+  title: String!
+  slug: String!
+  excerpt: String
+  content: String
+  contentHtml: String
+  createdByName: String
+  createdAt: String
+}
+
+type BlogCommentConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+  edges: [BlogCommentEdge!]!
+
+  """A total count of items in the collection."""
+  totalCount: Int
+}
+
+type BlogCommentEdge {
+  """The item at the end of the edge."""
+  node: BlogCommentType!
+
+  """A cursor for use in pagination."""
+  cursor: String!
+}
+
+"""Filter input for blog comments."""
+input BlogCommentFilterInput @doc(category: "Pages") {
+  search: String
+  status: String
+  postSlug: String
+  postId: String
+  isPinned: Boolean
+}
+
+input BlogCommentSortingInput @doc(category: "Pages") {
+  """Specifies the direction in which to sort blog comments."""
+  direction: OrderDirection!
+
+  """Sort blog comments by the selected field."""
+  field: BlogCommentSortField!
+}
+
+enum BlogCommentSortField @doc(category: "Pages") {
+  """Sort blog comments by created at."""
+  CREATED_AT
+
+  """Sort blog comments by status."""
+  STATUS
+
+  """Sort blog comments by author name."""
+  AUTHOR_NAME
+}
+
+"""Summary of blog views."""
+type BlogViewsSummary {
+  success: Boolean!
+  slug: String
+  views: Int
+  totalViews: Int
+  viewsMap: JSON
+}
+
+"""
+Banner type. 
+
+Added in Saleor 3.19.
+"""
+type BannerType {
+  """Banner ID."""
+  id: ID!
+
+  """Banner title."""
+  title: String!
+
+  """Banner description."""
+  description: String
+
+  """Banner image URL."""
+  image: String
+
+  """Alternative text for the banner image."""
+  altText: String
+
+  """URL the banner links to."""
+  linkUrl: String
+
+  """Text displayed for the banner link."""
+  linkText: String
+
+  """Custom field 1 for additional data."""
+  customField1: String
+
+  """Custom field 2 for additional data."""
+  customField2: String
+
+  """Custom field 3 for additional data."""
+  customField3: String
+
+  """Banner position in collection."""
+  position: Int!
+
+  """Whether the banner is active."""
+  isActive: Boolean!
+
+  """Banner display start date."""
+  startDate: String
+
+  """Banner display end date."""
+  endDate: String
+
+  """Banner creation timestamp."""
+  createdAt: String
+
+  """Banner last update timestamp."""
+  updatedAt: String
+}
+
+"""Connection type for banners."""
+type BannerConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+  edges: [BannerEdge!]!
+
+  """A total count of items in the collection."""
+  totalCount: Int
+}
+
+type BannerEdge {
+  """The item at the end of the edge."""
+  node: BannerType!
+
+  """A cursor for use in pagination."""
+  cursor: String!
+}
+
+"""Filter input type for banners."""
+input BannerFilterInput @doc(category: "Products") {
+  collectionId: String
+  channelId: String
+  isActive: Boolean
+  title: String
+}
+
+"""
+Image collection for banners. 
+
+Added in Saleor 3.19.
+"""
+type ImageCollectionType {
+  """Image collection ID."""
+  id: ID!
+
+  """Collection name."""
+  name: String!
+
+  """Collection description."""
+  description: String
+
+  """Channel ID associated with this collection."""
+  channelId: String!
+
+  """Whether the collection is active."""
+  isActive: Boolean!
+
+  """List of banners in this collection."""
+  banners(
+    """Return the elements in the list that come before the specified cursor."""
+    before: String
+
+    """Return the elements in the list that come after the specified cursor."""
+    after: String
+
+    """
+    Retrieve the first n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    first: Int
+
+    """
+    Retrieve the last n elements from the list. Note that the system only allows fetching a maximum of 100 objects in a single query.
+    """
+    last: Int
+  ): BannerConnection
+
+  """Collection creation timestamp."""
+  createdAt: String
+
+  """Collection last update timestamp."""
+  updatedAt: String
+}
+
+"""Connection type for image collections."""
+type ImageCollectionConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+  edges: [ImageCollectionEdge!]!
+
+  """A total count of items in the collection."""
+  totalCount: Int
+}
+
+type ImageCollectionEdge {
+  """The item at the end of the edge."""
+  node: ImageCollectionType!
+
+  """A cursor for use in pagination."""
+  cursor: String!
+}
+
+"""Filter input type for image collections."""
+input ImageCollectionFilterInput @doc(category: "Products") {
+  channelId: String
+  isActive: Boolean
+  name: String
+}
+
 type Mutation {
   """
   Creates a new webhook subscription. 
@@ -17728,6 +18901,19 @@ type Mutation {
   refundReasonReferenceClear: RefundReasonReferenceTypeClear @doc(category: "Orders")
 
   """
+  Enable or disable Ekart and Daakly shipping integrations. 
+  
+  Requires one of the following permissions: MANAGE_ORDERS, MANAGE_SETTINGS.
+  """
+  shippingProviderSettingsUpdate(
+    """Enable or disable Daakly parcel creation."""
+    daaklyEnabled: Boolean
+
+    """Enable or disable Ekart parcel creation."""
+    ekartEnabled: Boolean
+  ): ShippingProviderSettingsUpdate @doc(category: "Shipping")
+
+  """
   Calculates available delivery options for a checkout.
   
   Added in Saleor 3.23.
@@ -17881,6 +19067,21 @@ type Mutation {
     """Fields required to update a shipping zone."""
     input: ShippingZoneUpdateInput!
   ): ShippingZoneUpdate @doc(category: "Shipping")
+
+  """
+  Extracts product information (title, author, publisher, specs, HD images) from Amazon India. 
+  
+  Requires one of the following permissions: MANAGE_PRODUCTS.
+  """
+  amazonProductExtract(
+    """
+    Raw Amazon HTML content (if fetched via browser extension or client companion)
+    """
+    rawHtml: String
+
+    """List of Amazon URLs or 10-character ASINs"""
+    urls: [String!]!
+  ): AmazonProductExtract @doc(category: "Products")
 
   """
   Assign attributes to a given product type. 
@@ -19228,6 +20429,19 @@ type Mutation {
   ): OrderCancel @doc(category: "Orders")
 
   """
+  Cancel an order placed by the authenticated customer before dispatch. 
+  
+  Requires one of the following permissions: AUTHENTICATED_USER.
+  """
+  customerOrderCancel(
+    """ID of the order to cancel."""
+    id: ID!
+
+    """Optional cancellation reason provided by the customer."""
+    reason: String
+  ): CustomerOrderCancel @doc(category: "Orders")
+
+  """
   Capture an order. 
   
   Requires one of the following permissions: MANAGE_ORDERS.
@@ -20053,6 +21267,41 @@ type Mutation {
   ): ExternalNotificationTrigger @deprecated
 
   """
+  Book a shipment parcel in Ekart Elite and fulfill the order in Saleor. 
+  
+  Requires one of the following permissions: MANAGE_ORDERS.
+  """
+  ekartCreateShipment(
+    input: EkartCreateShipmentInput!
+
+    """ID of the Saleor order."""
+    orderId: ID!
+  ): EkartCreateShipment @doc(category: "Orders")
+
+  """
+  Download an official Ekart shipping label PDF. 
+  
+  Requires one of the following permissions: MANAGE_ORDERS.
+  """
+  ekartDownloadLabel(
+    """Ekart tracking ID / WBN."""
+    trackingId: String!
+  ): EkartDownloadLabel @doc(category: "Orders")
+
+  """
+  Cancel an Ekart shipment parcel and optionally cancel the Saleor fulfillment. 
+  
+  Requires one of the following permissions: MANAGE_ORDERS.
+  """
+  ekartCancelShipment(
+    """If true, also cancel the Saleor fulfillment and restock items."""
+    cancelFulfillment: Boolean = true
+
+    """ID of the Saleor fulfillment to cancel in Ekart."""
+    fulfillmentId: ID!
+  ): EkartCancelShipment @doc(category: "Orders")
+
+  """
   Creates a new promotion. 
   
   Requires one of the following permissions: MANAGE_DISCOUNTS.
@@ -20436,6 +21685,47 @@ type Mutation {
     """List of voucher codes IDs to delete."""
     ids: [ID!]!
   ): VoucherCodeBulkDelete @doc(category: "Discounts") @webhookEventsInfo(asyncEvents: [VOUCHER_CODES_DELETED], syncEvents: [])
+
+  """
+  Book an India Post parcel in Daakly and fulfill the order in Saleor. 
+  
+  Requires one of the following permissions: MANAGE_ORDERS.
+  """
+  daaklyCreateShipment(
+    input: DaaklyCreateShipmentInput!
+
+    """ID of the Saleor order."""
+    orderId: ID!
+  ): DaaklyCreateShipment @doc(category: "Orders")
+
+  """
+  Download an India Post shipping label PDF from Daakly. 
+  
+  Requires one of the following permissions: MANAGE_ORDERS.
+  """
+  daaklyDownloadLabel(
+    """ID of the fulfillment booked via Daakly."""
+    fulfillmentId: ID!
+
+    """Pass true to force Daakly to regenerate the label PDF."""
+    regenerate: Boolean = false
+  ): DaaklyDownloadLabel @doc(category: "Orders")
+
+  """
+  Cancel a Daakly parcel before hand-over to India Post. 
+  
+  Requires one of the following permissions: MANAGE_ORDERS.
+  """
+  daaklyCancelShipment(
+    """If true, also cancel the Saleor fulfillment and restock items."""
+    cancelFulfillment: Boolean = true
+
+    """ID of the Saleor fulfillment to cancel in Daakly."""
+    fulfillmentId: ID!
+
+    """Optional cancellation reason (max 200 chars)."""
+    reason: String
+  ): DaaklyCancelShipment @doc(category: "Orders")
 
   """
   Export products to csv file. 
@@ -22051,6 +23341,246 @@ type Mutation {
     """ID of the group to delete."""
     id: ID!
   ): PermissionGroupDelete @doc(category: "Users") @webhookEventsInfo(asyncEvents: [PERMISSION_GROUP_DELETED], syncEvents: [])
+  productReviewCreate(input: ProductReviewCreateInput!): ProductReviewCreate
+  productReviewStatusUpdate(id: ID!, status: ProductReviewStatusEnum!): ProductReviewStatusUpdate
+  productReviewBulkUpdateStatus(ids: [ID]!, status: ProductReviewStatusEnum!): ProductReviewBulkUpdateStatus
+  productReviewDelete(
+    """Client token for guest verification."""
+    clientToken: String
+    id: ID!
+  ): ProductReviewDelete
+  productReviewBulkDelete(ids: [ID]!): ProductReviewBulkDelete
+  productReviewAdminReply(id: ID!, reply: String!): ProductReviewAdminReply
+  productReviewHelpful(id: ID!): ProductReviewHelpful
+
+  """
+  Record a visitor view for a blog article with 24-hour unique deduplication.
+  """
+  blogPostRecordView(
+    """Slug of the blog article."""
+    slug: String!
+
+    """Visitor device fingerprint hash."""
+    visitorHash: String!
+  ): BlogPostRecordView
+  blogPostCreate(input: BlogPostCreateInput!): BlogPostCreate
+  blogPostUpdate(id: ID!, input: BlogPostUpdateInput!): BlogPostUpdate
+  blogPostDelete(id: ID!): BlogPostDelete
+  blogPostPublish(id: ID!): BlogPostPublish
+  blogPostSchedule(id: ID!, scheduledAt: String!): BlogPostSchedule
+  blogPostUnpublish(id: ID!): BlogPostUnpublish
+  blogPostArchive(id: ID!): BlogPostArchive
+  blogPostDuplicate(id: ID!): BlogPostDuplicate
+  blogPostRestoreRevision(id: ID!, revisionId: ID!): BlogPostRestoreRevision
+  uploadBlogMedia(
+    """Image file to upload."""
+    file: Upload!
+
+    """Folder under media/blog (e.g., posts, authors)."""
+    folder: String = "posts"
+  ): UploadBlogMedia
+  blogCategoryCreate(badgeColor: String, description: String, isActive: Boolean = true, name: String!, parentId: ID, seoDescription: String, seoTitle: String, slug: String): BlogCategoryCreate
+  blogCategoryUpdate(badgeColor: String, description: String, id: ID!, isActive: Boolean, name: String, parentId: ID, seoDescription: String, seoTitle: String, slug: String): BlogCategoryUpdate
+  blogCategoryDelete(id: ID!): BlogCategoryDelete
+  blogTagCreate(description: String, name: String!, slug: String): BlogTagCreate
+  blogTagUpdate(description: String, id: ID!, name: String, slug: String): BlogTagUpdate
+  blogTagDelete(id: ID!): BlogTagDelete
+  blogAuthorCreate(avatar: String, bio: String, designation: String, displayName: String!, slug: String, socialLinks: JSON): BlogAuthorCreate
+  blogAuthorUpdate(avatar: String, bio: String, designation: String, displayName: String, id: ID!, slug: String, socialLinks: JSON): BlogAuthorUpdate
+  blogAuthorDelete(id: ID!): BlogAuthorDelete
+  blogCommentCreate(input: BlogCommentCreateInput!): BlogCommentCreate
+  blogCommentStatusUpdate(
+    """Comment ID."""
+    id: ID!
+
+    """New status (PENDING, APPROVED, REJECTED)."""
+    status: BlogCommentStatusEnum!
+  ): BlogCommentStatusUpdate
+  blogCommentBulkUpdateStatus(
+    """List of comment IDs."""
+    ids: [ID]!
+
+    """New status."""
+    status: BlogCommentStatusEnum!
+  ): BlogCommentBulkUpdateStatus
+  blogCommentUpdate(
+    """Client token for guest author verification."""
+    clientToken: String
+    id: ID!
+    input: BlogCommentUpdateInput!
+  ): BlogCommentUpdate
+  blogCommentDelete(
+    """Client token for guest verification."""
+    clientToken: String
+    id: ID!
+  ): BlogCommentDelete
+  blogCommentBulkDelete(ids: [ID]!): BlogCommentBulkDelete
+
+  """Create a new image collection."""
+  createImageCollection(
+    """Channel ID."""
+    channelId: ID!
+
+    """Collection description."""
+    description: String
+
+    """Is collection active."""
+    isActive: Boolean = true
+
+    """Collection name."""
+    name: String!
+  ): CreateImageCollectionMutation
+
+  """Update an existing image collection."""
+  updateImageCollection(
+    """Collection description."""
+    description: String
+
+    """Collection ID."""
+    id: ID!
+
+    """Is collection active."""
+    isActive: Boolean
+
+    """Collection name."""
+    name: String
+  ): UpdateImageCollectionMutation
+
+  """Delete an image collection."""
+  deleteImageCollection(
+    """Collection ID."""
+    id: ID!
+  ): DeleteImageCollectionMutation
+
+  """Upload banner image to storage."""
+  uploadBannerImage(
+    """Image file in a multipart request."""
+    file: Upload!
+
+    """Optional folder under media storage. If omitted uses `banners/`."""
+    folder: String
+  ): UploadBannerImageMutation
+
+  """Delete uploaded banner image from storage."""
+  deleteBannerImage(
+    """Storage key returned by upload mutation."""
+    fileKey: String!
+
+    """Force deletion even if file key is referenced by banner records."""
+    force: Boolean = false
+  ): DeleteBannerImageMutation
+
+  """Create a new banner."""
+  createBanner(
+    """Image alt text."""
+    altText: String
+
+    """Collection ID."""
+    collectionId: ID!
+
+    """Custom field 1."""
+    customField1: String
+
+    """Custom field 2."""
+    customField2: String
+
+    """Custom field 3."""
+    customField3: String
+
+    """Banner description."""
+    description: String
+
+    """End date/time."""
+    endDate: DateTime
+
+    """
+    Deprecated. Banner image URL/path. Prefer `imageKey` from `uploadBannerImage` mutation.
+    """
+    image: String
+
+    """Image storage key returned by `uploadBannerImage`."""
+    imageKey: String
+
+    """Is banner active."""
+    isActive: Boolean = true
+
+    """Custom key-value pairs."""
+    keyValues: String
+
+    """Link text."""
+    linkText: String
+
+    """Link URL."""
+    linkUrl: String
+
+    """Banner position."""
+    position: Int
+
+    """Start date/time."""
+    startDate: DateTime
+
+    """Banner title."""
+    title: String!
+  ): CreateBannerMutation
+
+  """Update an existing banner."""
+  updateBanner(
+    """Image alt text."""
+    altText: String
+
+    """Custom field 1."""
+    customField1: String
+
+    """Custom field 2."""
+    customField2: String
+
+    """Custom field 3."""
+    customField3: String
+
+    """Banner description."""
+    description: String
+
+    """End date/time."""
+    endDate: DateTime
+
+    """Banner ID."""
+    id: ID!
+
+    """
+    Deprecated. Banner image URL/path. Prefer `imageKey` from `uploadBannerImage` mutation.
+    """
+    image: String
+
+    """Image storage key returned by `uploadBannerImage`."""
+    imageKey: String
+
+    """Is banner active."""
+    isActive: Boolean
+
+    """Custom key-value pairs."""
+    keyValues: String
+
+    """Link text."""
+    linkText: String
+
+    """Link URL."""
+    linkUrl: String
+
+    """Banner position."""
+    position: Int
+
+    """Start date/time."""
+    startDate: DateTime
+
+    """Banner title."""
+    title: String
+  ): UpdateBannerMutation
+
+  """Delete a banner."""
+  deleteBanner(
+    """Banner ID."""
+    id: ID!
+  ): DeleteBannerMutation
 }
 
 """
@@ -23226,6 +24756,23 @@ type RefundReasonReferenceTypeClearError @doc(category: "Shop") {
 }
 
 """
+Enable or disable Ekart and Daakly shipping integrations. 
+
+Requires one of the following permissions: MANAGE_ORDERS, MANAGE_SETTINGS.
+"""
+type ShippingProviderSettingsUpdate @doc(category: "Shipping") {
+  """Updated shipping provider settings."""
+  settings: ShippingProviderSettingsType
+  errors: [ShippingProviderSettingsError!]!
+}
+
+type ShippingProviderSettingsError {
+  field: String
+  message: String!
+  code: String!
+}
+
+"""
 Calculates available delivery options for a checkout.
 
 Added in Saleor 3.23.
@@ -23573,15 +25120,79 @@ input ShippingZoneUpdateInput @doc(category: "Shipping") {
 }
 
 """
-Assign attributes to a given product type. 
+Extracts product information (title, author, publisher, specs, HD images) from Amazon India. 
 
-Requires one of the following permissions: MANAGE_PRODUCT_TYPES_AND_ATTRIBUTES.
+Requires one of the following permissions: MANAGE_PRODUCTS.
 """
-type ProductAttributeAssign @doc(category: "Products") {
-  """The updated product type."""
-  productType: ProductType
+type AmazonProductExtract @doc(category: "Products") {
+  """Whether extraction succeeded for at least one item"""
+  success: Boolean!
+
+  """Extracted product objects"""
+  products: [ExtractedAmazonProduct!]
+
+  """Errors encountered during extraction"""
+  extractionErrors: [AmazonExtractError!]
   productErrors: [ProductError!]! @deprecated(reason: "Use `errors` field instead.")
   errors: [ProductError!]!
+}
+
+type ExtractedAmazonProduct {
+  """Amazon ASIN"""
+  asin: String
+
+  """Source Amazon URL"""
+  url: String
+
+  """Product title"""
+  title: String
+
+  """Author name"""
+  author: String
+
+  """Publisher name"""
+  publisher: String
+
+  """Publication date"""
+  publicationDate: String
+
+  """Publication year"""
+  publicationYear: String
+
+  """Item weight"""
+  itemWeight: String
+
+  """Product dimensions"""
+  dimensions: String
+
+  """Language"""
+  language: String
+
+  """Selling price in INR"""
+  sellingPrice: Float
+
+  """MRP / Original price in INR"""
+  mrp: Float
+
+  """Product description"""
+  description: String
+
+  """Full extracted specifications"""
+  specs: JSONString
+
+  """List of high-resolution product image URLs"""
+  images: [String!]
+
+  """Primary cover image URL"""
+  primaryImage: String
+}
+
+type AmazonExtractError {
+  """Failed URL or ASIN"""
+  url: String
+
+  """Error message"""
+  message: String
 }
 
 type ProductError @doc(category: "Products") {
@@ -23625,6 +25236,18 @@ enum ProductErrorCode @doc(category: "Products") {
   PREORDER_VARIANT_CANNOT_BE_DEACTIVATED
   INVALID_FILE_TYPE
   UNSUPPORTED_MIME_TYPE
+}
+
+"""
+Assign attributes to a given product type. 
+
+Requires one of the following permissions: MANAGE_PRODUCT_TYPES_AND_ATTRIBUTES.
+"""
+type ProductAttributeAssign @doc(category: "Products") {
+  """The updated product type."""
+  productType: ProductType
+  productErrors: [ProductError!]! @deprecated(reason: "Use `errors` field instead.")
+  errors: [ProductError!]!
 }
 
 input ProductAttributeAssignInput @doc(category: "Products") {
@@ -27020,6 +28643,18 @@ type OrderCancel @doc(category: "Orders") {
 }
 
 """
+Cancel an order placed by the authenticated customer before dispatch. 
+
+Requires one of the following permissions: AUTHENTICATED_USER.
+"""
+type CustomerOrderCancel @doc(category: "Orders") {
+  """Canceled order."""
+  order: Order
+  orderErrors: [OrderError!]! @deprecated(reason: "Use `errors` field instead.")
+  errors: [OrderError!]!
+}
+
+"""
 Capture an order. 
 
 Requires one of the following permissions: MANAGE_ORDERS.
@@ -29071,6 +30706,108 @@ input ExternalNotificationTriggerInput {
 }
 
 """
+Book a shipment parcel in Ekart Elite and fulfill the order in Saleor. 
+
+Requires one of the following permissions: MANAGE_ORDERS.
+"""
+type EkartCreateShipment @doc(category: "Orders") {
+  """Updated Saleor order."""
+  order: Order
+
+  """Created or updated fulfillment with Ekart AWB."""
+  fulfillment: Fulfillment
+
+  """Ekart tracking ID (AWB)."""
+  trackingId: String
+
+  """Public Ekart tracking URL."""
+  trackingUrl: String
+  errors: [EkartMutationError!]!
+}
+
+type EkartMutationError {
+  """Name of the input field that caused the error."""
+  field: String
+
+  """Human-readable error message."""
+  message: String!
+
+  """Machine-readable error code."""
+  code: String!
+}
+
+input EkartCreateShipmentInput {
+  """Total parcel weight in grams (minimum 1)."""
+  weightGrams: Int!
+
+  """Parcel length in centimeters (minimum 1)."""
+  lengthCm: Int!
+
+  """Parcel width in centimeters (minimum 1)."""
+  widthCm: Int!
+
+  """Parcel height in centimeters (minimum 1)."""
+  heightCm: Int!
+
+  """Payment mode: COD or PREPAID."""
+  paymentMode: EkartPaymentModeEnum!
+
+  """Amount to collect on delivery (required if paymentMode is COD)."""
+  codAmount: Float
+
+  """Ekart service level: SURFACE or EXPRESS."""
+  service: EkartServiceTypeEnum = SURFACE
+
+  """Optional Ekart registered pickup location alias."""
+  pickupAlias: String
+
+  """Optional existing fulfillment ID to attach tracking number to."""
+  fulfillmentId: ID
+
+  """If true, send Saleor fulfillment notification to customer."""
+  notifyCustomer: Boolean = true
+}
+
+enum EkartServiceTypeEnum {
+  SURFACE
+  EXPRESS
+}
+
+"""
+Download an official Ekart shipping label PDF. 
+
+Requires one of the following permissions: MANAGE_ORDERS.
+"""
+type EkartDownloadLabel @doc(category: "Orders") {
+  """Ekart shipping label PDF in base64."""
+  label: EkartLabelPayload
+  errors: [EkartMutationError!]!
+}
+
+type EkartLabelPayload {
+  trackingId: String!
+  filename: String!
+  pdfBase64: String!
+}
+
+"""
+Cancel an Ekart shipment parcel and optionally cancel the Saleor fulfillment. 
+
+Requires one of the following permissions: MANAGE_ORDERS.
+"""
+type EkartCancelShipment @doc(category: "Orders") {
+  """Updated Saleor order."""
+  order: Order
+
+  """Updated or canceled fulfillment."""
+  fulfillment: Fulfillment
+
+  """Canceled Ekart tracking ID."""
+  trackingId: String
+  errors: [EkartMutationError!]!
+}
+
+"""
 Creates a new promotion. 
 
 Requires one of the following permissions: MANAGE_DISCOUNTS.
@@ -30080,6 +31817,127 @@ enum VoucherCodeBulkDeleteErrorCode @doc(category: "Discounts") {
   GRAPHQL_ERROR
   NOT_FOUND
   INVALID
+}
+
+"""
+Book an India Post parcel in Daakly and fulfill the order in Saleor. 
+
+Requires one of the following permissions: MANAGE_ORDERS.
+"""
+type DaaklyCreateShipment @doc(category: "Orders") {
+  """Updated Saleor order."""
+  order: Order
+
+  """Created or updated fulfillment with India Post consignment."""
+  fulfillment: Fulfillment
+
+  """Daakly shipment UUID."""
+  shipmentId: String
+
+  """India Post article number (AWB)."""
+  consignment: String
+
+  """Public Daakly tracking URL."""
+  trackingUrl: String
+
+  """Total postage debited in paise."""
+  postagePaise: Int
+  errors: [DaaklyMutationError!]!
+}
+
+type DaaklyMutationError {
+  """Name of the input field that caused the error."""
+  field: String
+
+  """Human-readable error message."""
+  message: String!
+
+  """Daakly or validation error code."""
+  code: String!
+}
+
+input DaaklyCreateShipmentInput {
+  """Daakly India Post service: SPEED_POST or BUSINESS_PARCEL."""
+  service: DaaklyServiceEnum!
+
+  """Actual packed parcel weight in grams (1..35000)."""
+  weightGrams: Int!
+
+  """Parcel length in cm (> 0 and <= 150)."""
+  lengthCm: Float!
+
+  """Parcel breadth in cm (> 0 and <= 150)."""
+  breadthCm: Float!
+
+  """Parcel height in cm (> 0 and <= 150)."""
+  heightCm: Float!
+
+  """Optional quote_id from daaklyQuotes (valid 15 min)."""
+  quoteId: String
+
+  """Optional saved Daakly pickup address ID."""
+  senderAddressId: String
+
+  """Optional drop-off post office ID."""
+  officeId: String
+
+  """Optional drop-off post office name."""
+  officeName: String
+
+  """Optional drop-off post office pincode."""
+  officePincode: String
+
+  """Parcel contents description (1..200 chars)."""
+  contents: String
+
+  """Optional existing fulfillment ID to attach consignment to."""
+  fulfillmentId: ID
+
+  """Confirm parcel is prepaid even if Saleor order is not marked paid."""
+  confirmPrepaid: Boolean = false
+
+  """If true, send Saleor fulfillment notification email to customer."""
+  notifyCustomer: Boolean = true
+}
+
+"""
+Download an India Post shipping label PDF from Daakly. 
+
+Requires one of the following permissions: MANAGE_ORDERS.
+"""
+type DaaklyDownloadLabel @doc(category: "Orders") {
+  """Daakly label PDF in base64."""
+  label: DaaklyLabelPayload
+
+  """Updated fulfillment metadata."""
+  fulfillment: Fulfillment
+  errors: [DaaklyMutationError!]!
+}
+
+type DaaklyLabelPayload {
+  shipmentId: String!
+  filename: String!
+  pdfBase64: String!
+}
+
+"""
+Cancel a Daakly parcel before hand-over to India Post. 
+
+Requires one of the following permissions: MANAGE_ORDERS.
+"""
+type DaaklyCancelShipment @doc(category: "Orders") {
+  """Updated Saleor order."""
+  order: Order
+
+  """Updated or canceled fulfillment."""
+  fulfillment: Fulfillment
+
+  """Canceled Daakly shipment ID."""
+  shipmentId: String
+
+  """Daakly refund outcome: refunded, held, or forfeited."""
+  refundStatus: String
+  errors: [DaaklyMutationError!]!
 }
 
 """
@@ -33454,6 +35312,476 @@ type PermissionGroupDelete @doc(category: "Users") @webhookEventsInfo(asyncEvent
   permissionGroupErrors: [PermissionGroupError!]! @deprecated(reason: "Use `errors` field instead.")
   errors: [PermissionGroupError!]!
   group: Group
+}
+
+type ProductReviewCreate {
+  review: ProductReviewType
+  errors: [ProductReviewError]!
+}
+
+"""Represents an error in product review operations."""
+type ProductReviewError {
+  """Error code."""
+  code: ProductReviewErrorCode!
+
+  """Error message."""
+  message: String
+
+  """Name of the field where error occurred."""
+  field: String
+}
+
+"""Possible errors in product review operations."""
+enum ProductReviewErrorCode {
+  NOT_FOUND
+  REQUIRED_FIELD_MISSING
+  INVALID_RATING
+  INVALID_STATUS
+  PERMISSION_DENIED
+  ALREADY_REVIEWED
+  GRAPHQL_ERROR
+}
+
+input ProductReviewCreateInput {
+  """Global ID or int of the product."""
+  productId: ID
+
+  """Slug of the product."""
+  productSlug: String
+
+  """Name of the reviewer."""
+  userName: String!
+
+  """Email of the reviewer."""
+  userEmail: String
+
+  """Rating from 1 to 5."""
+  rating: Int!
+
+  """Review title / headline."""
+  title: String
+
+  """Review text content."""
+  content: String!
+
+  """Optional image URLs attached to review."""
+  images: [String]
+
+  """Client token for guest identification."""
+  clientToken: String
+}
+
+type ProductReviewStatusUpdate {
+  review: ProductReviewType
+  errors: [ProductReviewError]!
+}
+
+type ProductReviewBulkUpdateStatus {
+  count: Int!
+  errors: [ProductReviewError]!
+}
+
+type ProductReviewDelete {
+  success: Boolean!
+  errors: [ProductReviewError]!
+}
+
+type ProductReviewBulkDelete {
+  count: Int!
+  errors: [ProductReviewError]!
+}
+
+type ProductReviewAdminReply {
+  review: ProductReviewType
+  errors: [ProductReviewError]!
+}
+
+type ProductReviewHelpful {
+  review: ProductReviewType
+  errors: [ProductReviewError]!
+}
+
+"""
+Record a visitor view for a blog article with 24-hour unique deduplication.
+"""
+type BlogPostRecordView {
+  success: Boolean!
+  slug: String
+  views: Int
+  isUnique: Boolean
+  errors: [BlogError]!
+}
+
+"""Represents an error in blog operations."""
+type BlogError {
+  """Error code."""
+  code: BlogErrorCode!
+
+  """Error message."""
+  message: String
+
+  """Name of the field where error occurred."""
+  field: String
+}
+
+"""Possible errors in blog operations."""
+enum BlogErrorCode {
+  NOT_FOUND
+  REQUIRED_FIELD_MISSING
+  INVALID_SLUG
+  SLUG_ALREADY_EXISTS
+  INVALID_STATUS
+  INVALID_PARENT
+  CIRCULAR_CATEGORY_PARENT
+  PERMISSION_DENIED
+  INVALID_DATE
+  REVISION_NOT_FOUND
+  COMMENT_NOT_FOUND
+  COMMENTS_DISABLED
+  MEDIA_UPLOAD_ERROR
+  GRAPHQL_ERROR
+}
+
+type BlogPostCreate {
+  post: BlogPostType
+  errors: [BlogError]!
+}
+
+input BlogPostCreateInput {
+  """Post title."""
+  title: String!
+
+  """Unique post slug."""
+  slug: String
+
+  """Short summary."""
+  excerpt: String
+
+  """Structured content (JSON or markdown)."""
+  content: String
+
+  """Pre-rendered HTML."""
+  contentHtml: String
+  status: BlogPostStatusEnum = DRAFT
+
+  """Author ID."""
+  authorId: ID
+
+  """Primary category ID."""
+  primaryCategoryId: ID
+
+  """Additional category IDs."""
+  categoryIds: [ID]
+
+  """Tag IDs."""
+  tagIds: [ID]
+
+  """Featured image storage key or URL."""
+  featuredImage: String
+  featuredImageAlt: String
+  featuredImageCaption: String
+  seoTitle: String
+  seoDescription: String
+  canonicalUrl: String
+  robotsIndex: Boolean = true
+  robotsFollow: Boolean = true
+  ogTitle: String
+  ogDescription: String
+  ogImage: String
+  isFeatured: Boolean = false
+  readingTimeMinutes: Int
+  allowComments: Boolean = false
+  publishedAt: String
+  scheduledAt: String
+  recommendedBooks: JSON
+  tableOfContents: JSON
+  productCollections: JSON
+
+  """Optional dynamic list of FAQs."""
+  faqs: [BlogPostFAQInput]
+}
+
+input BlogPostFAQInput {
+  """FAQ ID if updating existing FAQ."""
+  id: ID
+
+  """FAQ question."""
+  question: String!
+
+  """FAQ answer."""
+  answer: String!
+
+  """Display order."""
+  sortOrder: Int = 0
+}
+
+type BlogPostUpdate {
+  post: BlogPostType
+  errors: [BlogError]!
+}
+
+input BlogPostUpdateInput {
+  title: String
+  slug: String
+  excerpt: String
+  content: String
+  contentHtml: String
+  status: BlogPostStatusEnum
+  authorId: ID
+  primaryCategoryId: ID
+  categoryIds: [ID]
+  tagIds: [ID]
+  featuredImage: String
+  featuredImageAlt: String
+  featuredImageCaption: String
+  seoTitle: String
+  seoDescription: String
+  canonicalUrl: String
+  robotsIndex: Boolean
+  robotsFollow: Boolean
+  ogTitle: String
+  ogDescription: String
+  ogImage: String
+  isFeatured: Boolean
+  readingTimeMinutes: Int
+  allowComments: Boolean
+  publishedAt: String
+  scheduledAt: String
+  recommendedBooks: JSON
+  tableOfContents: JSON
+  productCollections: JSON
+
+  """Optional dynamic list of FAQs."""
+  faqs: [BlogPostFAQInput]
+}
+
+type BlogPostDelete {
+  success: Boolean!
+  errors: [BlogError]!
+}
+
+type BlogPostPublish {
+  post: BlogPostType
+  errors: [BlogError]!
+}
+
+type BlogPostSchedule {
+  post: BlogPostType
+  errors: [BlogError]!
+}
+
+type BlogPostUnpublish {
+  post: BlogPostType
+  errors: [BlogError]!
+}
+
+type BlogPostArchive {
+  post: BlogPostType
+  errors: [BlogError]!
+}
+
+type BlogPostDuplicate {
+  post: BlogPostType
+  errors: [BlogError]!
+}
+
+type BlogPostRestoreRevision {
+  post: BlogPostType
+  errors: [BlogError]!
+}
+
+type UploadBlogMedia {
+  """Absolute URL of uploaded file."""
+  fileUrl: String
+
+  """Storage key of uploaded file."""
+  storageKey: String
+  errors: [BlogError]!
+}
+
+type BlogCategoryCreate {
+  category: BlogCategoryType
+  errors: [BlogError]!
+}
+
+type BlogCategoryUpdate {
+  category: BlogCategoryType
+  errors: [BlogError]!
+}
+
+type BlogCategoryDelete {
+  success: Boolean!
+  errors: [BlogError]!
+}
+
+type BlogTagCreate {
+  tag: BlogTagType
+  errors: [BlogError]!
+}
+
+type BlogTagUpdate {
+  tag: BlogTagType
+  errors: [BlogError]!
+}
+
+type BlogTagDelete {
+  success: Boolean!
+  errors: [BlogError]!
+}
+
+type BlogAuthorCreate {
+  author: BlogAuthorType
+  errors: [BlogError]!
+}
+
+type BlogAuthorUpdate {
+  author: BlogAuthorType
+  errors: [BlogError]!
+}
+
+type BlogAuthorDelete {
+  success: Boolean!
+  errors: [BlogError]!
+}
+
+type BlogCommentCreate {
+  comment: BlogCommentType
+  errors: [BlogError]!
+}
+
+input BlogCommentCreateInput {
+  """ID of the blog post."""
+  postId: ID
+
+  """Slug of the blog post."""
+  postSlug: String
+
+  """Name of the commenter."""
+  authorName: String!
+
+  """Email of the commenter."""
+  authorEmail: String
+
+  """Comment text."""
+  content: String!
+
+  """Optional parent comment ID for replies."""
+  parentId: ID
+
+  """Client token for guest identification."""
+  clientToken: String
+}
+
+type BlogCommentStatusUpdate {
+  comment: BlogCommentType
+  errors: [BlogError]!
+}
+
+type BlogCommentBulkUpdateStatus {
+  count: Int!
+  errors: [BlogError]!
+}
+
+type BlogCommentUpdate {
+  comment: BlogCommentType
+  errors: [BlogError]!
+}
+
+input BlogCommentUpdateInput {
+  """Updated comment content."""
+  content: String
+
+  """Updated moderation status (staff only)."""
+  status: BlogCommentStatusEnum
+
+  """Pinned status (staff only)."""
+  isPinned: Boolean
+}
+
+type BlogCommentDelete {
+  success: Boolean!
+  errors: [BlogError]!
+}
+
+type BlogCommentBulkDelete {
+  count: Int!
+  errors: [BlogError]!
+}
+
+"""Create a new image collection."""
+type CreateImageCollectionMutation {
+  imageCollection: ImageCollectionType
+  errors: [BannerError]!
+}
+
+"""Represents an error in banner operations."""
+type BannerError {
+  """Error code."""
+  code: BannerErrorCode!
+
+  """Error message."""
+  message: String
+
+  """Name of the field where error occurred."""
+  field: String
+}
+
+"""Possible errors in banner management."""
+enum BannerErrorCode {
+  INVALID_BANNER_DATA
+  INVALID_COLLECTION_DATA
+  COLLECTION_NOT_FOUND
+  BANNER_NOT_FOUND
+  INVALID_DATE_RANGE
+  REQUIRED_FIELD_MISSING
+  IMAGE_UPLOAD_ERROR
+  IMAGE_NOT_FOUND
+  IMAGE_IN_USE
+}
+
+"""Update an existing image collection."""
+type UpdateImageCollectionMutation {
+  imageCollection: ImageCollectionType
+  errors: [BannerError]!
+}
+
+"""Delete an image collection."""
+type DeleteImageCollectionMutation {
+  success: Boolean
+  errors: [BannerError]!
+}
+
+"""Upload banner image to storage."""
+type UploadBannerImageMutation {
+  uploadedFile: File
+
+  """Storage key of uploaded banner image."""
+  fileKey: String
+  errors: [BannerError]!
+}
+
+"""Delete uploaded banner image from storage."""
+type DeleteBannerImageMutation {
+  success: Boolean!
+  errors: [BannerError]!
+}
+
+"""Create a new banner."""
+type CreateBannerMutation {
+  banner: BannerType
+  errors: [BannerError]!
+}
+
+"""Update an existing banner."""
+type UpdateBannerMutation {
+  banner: BannerType
+  errors: [BannerError]!
+}
+
+"""Delete a banner."""
+type DeleteBannerMutation {
+  success: Boolean
+  errors: [BannerError]!
 }
 
 type Subscription @doc(category: "Miscellaneous") {

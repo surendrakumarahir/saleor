@@ -92,12 +92,18 @@ def _save_daakly_metadata(
     shipment_id = str(shipment.get("id") or "")
     consignment = str(shipment.get("consignment") or "")
     tracking_url = PUBLIC_TRACKING_URL_TEMPLATE.format(consignment=consignment or shipment_id)
+    service_raw = str(shipment.get("service") or "")
+    service_label = (
+        "Speed Post"
+        if service_raw == "speed_post"
+        else ("Business Parcel" if service_raw == "business_parcel" else service_raw)
+    )
     fulfillment.store_value_in_private_metadata(
         {
             "daakly_shipment_id": shipment_id,
             "daakly_reference": str(shipment.get("reference") or ""),
             "daakly_consignment": consignment,
-            "daakly_service": str(shipment.get("service") or ""),
+            "daakly_service": service_raw,
             "daakly_status": str(shipment.get("status") or "booked"),
             "daakly_postage_paise": str(shipment.get("postage_paise") or 0),
             "daakly_billable_weight_g": str(shipment.get("billable_weight_g") or ""),
@@ -107,7 +113,16 @@ def _save_daakly_metadata(
             "daakly_label_downloaded": "false",
         }
     )
-    fulfillment.save(update_fields=["private_metadata"])
+    fulfillment.store_value_in_metadata(
+        {
+            "carrier_code": "daakly",
+            "carrier_name": "India Post",
+            "service_name": service_label or "India Post",
+            "tracking_url": tracking_url,
+            "tracking_stage": "BOOKED",
+        }
+    )
+    fulfillment.save(update_fields=["private_metadata", "metadata"])
 
 
 class DaaklyQueries(graphene.ObjectType):
@@ -818,13 +833,17 @@ class DaaklyCancelShipment(BaseMutation):
         manager = get_plugin_manager_promise(info.context).get()
 
         with traced_atomic_transaction():
+            from ...shipping.tracking import invalidate_daakly_tracking_cache
+
+            invalidate_daakly_tracking_cache(shipment_id)
             fulfillment.store_value_in_private_metadata(
                 {
                     "daakly_status": str(res.get("status") or "cancelled"),
                     "daakly_refund_status": refund_status,
                 }
             )
-            fulfillment.save(update_fields=["private_metadata"])
+            fulfillment.store_value_in_metadata({"tracking_stage": "CANCELLED"})
+            fulfillment.save(update_fields=["private_metadata", "metadata"])
 
             consignment = fulfillment.private_metadata.get("daakly_consignment") or fulfillment.tracking_number
             order_events.external_notification_event(
