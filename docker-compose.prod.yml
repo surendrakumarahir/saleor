@@ -48,11 +48,13 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:15-alpine
+    image: postgres:17-alpine
+    ports:
+      - "5432:5432"
     environment:
       POSTGRES_DB: saleor-db
       POSTGRES_USER: saleor
-      POSTGRES_PASSWORD: saleor%23321
+      POSTGRES_PASSWORD: saleor123
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
