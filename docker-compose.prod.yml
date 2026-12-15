@@ -43,6 +43,8 @@ services:
     depends_on:
       - db
       - redis
+    volumes:
+      - media_volume:/app/media
     restart: unless-stopped
 
   db:
